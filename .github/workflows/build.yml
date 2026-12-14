@@ -1,38 +1,47 @@
+
 name: Build FPS Recorder APK
 
 on:
   workflow_dispatch:
   push:
-    paths:
-      - 'FPS-Recorder-Galaxy-A25-Optimizado.zip'
-      - '.github/workflows/build.yml'
+    branches: [ main ]
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Descargar repositorio
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Preparar proyecto
+      - name: Prepare project
         run: |
-          unzip FPS-Recorder-Galaxy-A25-Optimizado.zip -d proyecto
-          ls -la proyecto
+          mkdir -p proyecto
+          unzip -q FPS-Recorder-Galaxy-A25-Optimizado.zip -d proyecto
 
-      - name: Configurar Java
+      - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Compilar APK
-        working-directory: proyecto
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
 
-      - name: Guardar APK
+      - name: Build APK
+        run: |
+          ROOT=$(dirname "$(find proyecto -type f \( -name settings.gradle -o -name settings.gradle.kts \) | head -n 1)")
+          if [ -z "$ROOT" ] || [ "$ROOT" = "." ]; then
+            echo "No se encontró settings.gradle"
+            exit 1
+          fi
+          cd "$ROOT"
+          gradle assembleDebug
+
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: FPS-Recorder-APK
-          path: proyecto/app/build/outputs/apk/debug/*.apk
+          path: proyecto/**/build/outputs/apk/debug/*.apk
