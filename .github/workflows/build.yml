@@ -38,7 +38,7 @@ jobs:
             exit 1
           fi
           cd "$ROOT"
-          gradle assembleDebug
+          gradle assembleDebug -Dorg.gradle=$java_-home
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
